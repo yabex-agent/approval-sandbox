@@ -1,0 +1,3 @@
+# Only sensitive paths have a code owner. The repository owner stands in for a human owner.
+/docs/policy/  @yabex-agent
+/.github/      @yabex-agent

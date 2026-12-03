@@ -1,0 +1,22 @@
+# Opens a pull request as github-actions[bot], so the code owner can review a PR they did not author.
+name: open-pr
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  open:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c bot/policy-edit
+          echo "Edited by a bot." >> docs/policy/rules.md
+          git commit -am "docs: edit policy placeholder"
+          git push origin bot/policy-edit
+          gh pr create --title "Sensitive edit opened by a bot" --body "Sandbox demo." --base main --head bot/policy-edit

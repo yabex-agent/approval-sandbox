@@ -1,0 +1,13 @@
+# Required check. Fails when docs/FAIL exists, to show that failing CI blocks a merge.
+name: check
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: test ! -f docs/FAIL

@@ -1,0 +1,26 @@
+# Stand-in for a reviewer App: approves a PR only when every changed file is under docs/ (Low).
+# Runs from main (pull_request_target), never checks out PR code, pins the approval to the head SHA.
+name: bot-review
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          files=$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[].filename')
+          echo "$files"
+          if echo "$files" | grep -qv '^docs/'; then
+            echo "Not all files are Low (docs/): no approval."; exit 0
+          fi
+          gh api "repos/$REPO/pulls/$PR/reviews" -f event=APPROVE -f commit_id="$SHA" \
+            -f body="bot-review: Low-risk paths only, approved at $SHA"
