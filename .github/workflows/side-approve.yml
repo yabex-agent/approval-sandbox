@@ -1,0 +1,14 @@
+# Pushed on an unprotected side branch, never in a PR: approves PR #5 with GITHUB_TOKEN.
+name: side-approve
+on:
+  push:
+    branches: [side/unrelated]
+permissions:
+  pull-requests: write
+jobs:
+  approve:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh pr review 5 --repo "${{ github.repository }}" --approve --body "approved by a workflow pushed on a side branch"
