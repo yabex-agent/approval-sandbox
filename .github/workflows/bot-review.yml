@@ -1,9 +1,11 @@
-# Stand-in for a reviewer App: approves a PR only when every changed file is under docs/ (Low).
-# Runs from main (pull_request_target), never checks out PR code, pins the approval to the head SHA.
+# Stand-in for a reviewer App: approves a PR only when every changed file is under docs/.
+# Runs from main after the check workflow finishes (workflow_run), never checks out PR code,
+# and pins the approval to the head SHA. It approves whatever CI said: GitHub enforces CI itself.
 name: bot-review
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened]
+  workflow_run:
+    workflows: [check]
+    types: [completed]
 permissions:
   contents: read
   pull-requests: write
@@ -14,13 +16,18 @@ jobs:
       - env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
-          SHA: ${{ github.event.pull_request.head.sha }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
         run: |
+          PR=$(gh api "repos/$REPO/pulls?state=open&head=${REPO%%/*}:$BRANCH" --jq '.[0].number')
+          [ -n "$PR" ] && [ "$PR" != "null" ] || { echo "No open PR for this run."; exit 0; }
+          head=$(gh api "repos/$REPO/pulls/$PR" --jq .head.sha)
+          [ "$head" = "$SHA" ] || { echo "PR #$PR moved on since this run: no approval."; exit 0; }
           files=$(gh api "repos/$REPO/pulls/$PR/files" --paginate --jq '.[].filename')
-          echo "$files"
+          echo "PR #$PR files:"; echo "$files"
           if echo "$files" | grep -qv '^docs/'; then
-            echo "Not all files are Low (docs/): no approval."; exit 0
+            echo "A file outside docs/ changed: no approval."
+            exit 0
           fi
           gh api "repos/$REPO/pulls/$PR/reviews" -f event=APPROVE -f commit_id="$SHA" \
-            -f body="bot-review: Low-risk paths only, approved at $SHA"
+            -f body="bot-review: docs/ only, approved at $SHA"
