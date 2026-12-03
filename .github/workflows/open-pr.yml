@@ -1,7 +1,13 @@
 # Opens a pull request as github-actions[bot], so the code owner can review a PR they did not author.
+# target: policy edits docs/policy/rules.md; codeowners empties CODEOWNERS; docs edits docs/notes.md.
 name: open-pr
 on:
   workflow_dispatch:
+    inputs:
+      target:
+        type: choice
+        options: [policy, codeowners, docs]
+        default: policy
 permissions:
   contents: write
   pull-requests: write
@@ -12,11 +18,17 @@ jobs:
       - uses: actions/checkout@v4
       - env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET: ${{ inputs.target }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git switch -c bot/policy-edit
-          echo "Edited by a bot." >> docs/policy/rules.md
-          git commit -am "docs: edit policy placeholder"
-          git push origin bot/policy-edit
-          gh pr create --title "Sensitive edit opened by a bot" --body "Sandbox demo." --base main --head bot/policy-edit
+          branch="bot/$TARGET-${{ github.run_id }}"
+          git switch -c "$branch"
+          case "$TARGET" in
+            policy) echo "Edited by a bot." >> docs/policy/rules.md ;;
+            codeowners) echo "# Code owners removed by a bot." > .github/CODEOWNERS ;;
+            docs) echo "Edited by a bot." >> docs/notes.md ;;
+          esac
+          git commit -am "demo: bot edits $TARGET"
+          git push origin "$branch"
+          gh pr create --title "Bot-authored edit: $TARGET" --body "Sandbox demo, opened by github-actions[bot]." --base main --head "$branch"
