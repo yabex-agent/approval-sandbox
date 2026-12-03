@@ -93,3 +93,8 @@ test("configFrom requires AUTHOR_LOGIN and REQUIRED_CHECKS, and parses the rest"
   assert.equal(c.maxFiles, 100);
   assert.equal(c.dryRun, true);
 });
+
+test("checks: a failed required check is reported once", () => {
+  const d = decide(facts({ checkRuns: [run("check", { conclusion: "failure" }), run("risk-gate")] }), CFG);
+  assert.deepEqual(d.reasons, ["required check check is failure"]);
+});

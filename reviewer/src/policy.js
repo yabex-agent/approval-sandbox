@@ -69,7 +69,7 @@ function checks(f, cfg) {
     else if (!PASSED.has(run.conclusion)) refuse.push(`required check ${name} is ${run.conclusion}`);
   }
   for (const run of latest.values())
-    if (run.status === "completed" && FAILED.has(run.conclusion))
+    if (!cfg.requiredChecks.includes(run.name) && run.status === "completed" && FAILED.has(run.conclusion))
       refuse.push(`check ${run.name} is ${run.conclusion}`);
   for (const s of f.statuses ?? []) {
     if (s.state === "failure" || s.state === "error") refuse.push(`status ${s.context} is ${s.state}`);
