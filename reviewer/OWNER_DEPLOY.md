@@ -23,8 +23,29 @@ operations/day.
 | ---- | ----- |
 | 1–2  | Done 2026-12-04: the owner accepted write access and approved the risk-map and reviewer PRs. |
 | 3    | Done 2026-12-04: forked at `eda85b2`, 81/81 tests. |
-| 4    | Done 2026-12-04: queue created and Worker deployed with `DRY_RUN = "1"` and no secrets. Wrangler was logged out afterwards, so steps 6 and 8 need a fresh `npx wrangler@4 login`. |
-| 5–9  | Not started. |
+| 4    | Done 2026-12-04: queue created and Worker deployed with `DRY_RUN = "1"`. |
+| 5    | Done 2026-12-04: App created with the permissions and events below, installable only on the owner's account. The key went straight into Cloudflare, and the downloaded file was deleted. |
+| 6    | Done 2026-12-04: all seven secrets set, names checked with `npx wrangler@4 secret list`. Wrangler was logged out afterwards, so step 8 needs a fresh `npx wrangler@4 login`. |
+| 7    | Done 2026-12-04: installed on the target repository only. The first delivery was accepted (202), so the webhook secret matches. |
+| 8–9  | Not started: about a week of dry-run logs first. |
+
+## Reading the dry-run logs
+
+Each review writes one JSON line: `number`, `decision` (`approve`, `wait` or `refuse`), `rule`,
+`reasons`, `headSha` and `action` (`dry-run` while `DRY_RUN = "1"`). An error writes
+`{"repo", "error"}`, and the queue retries the message.
+
+- **Live** (not stored; no setting needed): Cloudflare dashboard → **Workers & Pages** →
+  `pr-reviewer` → **Logs** → **Live**. Or, after `npx wrangler@4 login`, run `npx wrangler@4 tail`
+  in `reviewer/`.
+- **Stored for 7 days** (to read a week back): Cloudflare dashboard → **Workers & Pages** →
+  `pr-reviewer` → **Observability**. This needs Workers Logs on, which `[observability]
+  enabled = true` in `wrangler.toml` guarantees. On Workers Free this costs $0: the included
+  allowance is 0.5 GB/day, and Cloudflare stops storing past it instead of billing. The reviewer
+  writes a few hundred bytes per PR event.
+
+What to look for before step 8: every `approve` is a PR you'd have approved yourself, nothing
+sensitive shows `approve`, and there are no repeated `error` lines.
 
 ## Step 5: GitHub App settings
 
