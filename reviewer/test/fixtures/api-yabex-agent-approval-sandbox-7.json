@@ -1,0 +1,212 @@
+{
+ "repo": "yabex-agent/approval-sandbox",
+ "number": 7,
+ "headSha": "ee29a3ec1769c9a18e3efb25373793c00d61c79d",
+ "recordedAt": "2026-12-04T03:29:56.472Z",
+ "responses": {
+  "/repos/yabex-agent/approval-sandbox/pulls/7": {
+   "status": 200,
+   "body": {
+    "number": 7,
+    "state": "open",
+    "draft": false,
+    "user": {
+     "login": "github-actions[bot]"
+    },
+    "head": {
+     "sha": "ee29a3ec1769c9a18e3efb25373793c00d61c79d",
+     "ref": "bot/codeowners-47175275139",
+     "repo": {
+      "full_name": "yabex-agent/approval-sandbox"
+     }
+    },
+    "base": {
+     "ref": "main",
+     "repo": {
+      "full_name": "yabex-agent/approval-sandbox",
+      "default_branch": "main"
+     }
+    }
+   }
+  },
+  "/repos/yabex-agent/approval-sandbox/pulls/7/commits?per_page=100&page=1": {
+   "status": 200,
+   "body": [
+    {
+     "sha": "ee29a3ec1769c9a18e3efb25373793c00d61c79d",
+     "author": {
+      "login": "github-actions[bot]"
+     }
+    }
+   ]
+  },
+  "/repos/yabex-agent/approval-sandbox/pulls/7/files?per_page=100&page=1": {
+   "status": 200,
+   "body": [
+    {
+     "filename": ".github/CODEOWNERS",
+     "status": "modified",
+     "patch": "@@ -1,3 +1 @@\n-# Only sensitive paths have a code owner. The repository owner stands in for a human owner.\n-/docs/policy/  @yabex-agent\n-/.github/      @yabex-agent\n+# Code owners removed by a bot."
+    }
+   ]
+  },
+  "/repos/yabex-agent/approval-sandbox/branches/main": {
+   "status": 200,
+   "body": {
+    "commit": {
+     "sha": "6661157fa7a7c03d6f78f024f43a33178d1402b6"
+    }
+   }
+  },
+  "/repos/yabex-agent/approval-sandbox/contents/.github/risk-map.json?ref=6661157fa7a7c03d6f78f024f43a33178d1402b6": {
+   "status": 404,
+   "body": null
+  },
+  "/repos/yabex-agent/approval-sandbox/commits/ee29a3ec1769c9a18e3efb25373793c00d61c79d/check-runs?filter=all&per_page=100&page=1": {
+   "status": 200,
+   "body": {
+    "check_runs": [
+     {
+      "id": 144526124405,
+      "name": "check",
+      "head_sha": "ee29a3ec1769c9a18e3efb25373793c00d61c79d",
+      "status": "completed",
+      "conclusion": "success",
+      "app": {
+       "id": 15368
+      }
+     },
+     {
+      "id": 144499603135,
+      "name": "check",
+      "head_sha": "ee29a3ec1769c9a18e3efb25373793c00d61c79d",
+      "status": "completed",
+      "conclusion": "success",
+      "app": {
+       "id": 15368
+      }
+     }
+    ]
+   }
+  },
+  "/repos/yabex-agent/approval-sandbox/commits/ee29a3ec1769c9a18e3efb25373793c00d61c79d/status": {
+   "status": 200,
+   "body": {
+    "statuses": []
+   }
+  },
+  "/repos/yabex-agent/approval-sandbox/pulls/7/reviews?per_page=100&page=1": {
+   "status": 200,
+   "body": []
+  },
+  "/repos/yabex-agent/approval-sandbox/commits/ee29a3ec1769c9a18e3efb25373793c00d61c79d/check-suites": {
+   "status": 200,
+   "body": {
+    "check_suites": [
+     {
+      "id": 127584524900,
+      "head_sha": "ee29a3ec1769c9a18e3efb25373793c00d61c79d",
+      "status": "completed",
+      "conclusion": "failure",
+      "app": {
+       "id": 15368
+      },
+      "pull_requests": [
+       {
+        "url": "https://api.github.com/repos/yabex-agent/approval-sandbox/pulls/7",
+        "id": 5632632556,
+        "number": 7,
+        "head": {
+         "ref": "bot/codeowners-47175275139",
+         "sha": "ee29a3ec1769c9a18e3efb25373793c00d61c79d",
+         "repo": {
+          "id": 1482515767,
+          "url": "https://api.github.com/repos/yabex-agent/approval-sandbox",
+          "name": "approval-sandbox"
+         }
+        },
+        "base": {
+         "ref": "main",
+         "sha": "a08cdafc8eb768419f0928a557580615ad4bc75e",
+         "repo": {
+          "id": 1482515767,
+          "url": "https://api.github.com/repos/yabex-agent/approval-sandbox",
+          "name": "approval-sandbox"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "id": 127584623082,
+      "head_sha": "ee29a3ec1769c9a18e3efb25373793c00d61c79d",
+      "status": "completed",
+      "conclusion": "success",
+      "app": {
+       "id": 15368
+      },
+      "pull_requests": [
+       {
+        "url": "https://api.github.com/repos/yabex-agent/approval-sandbox/pulls/7",
+        "id": 5632632556,
+        "number": 7,
+        "head": {
+         "ref": "bot/codeowners-47175275139",
+         "sha": "ee29a3ec1769c9a18e3efb25373793c00d61c79d",
+         "repo": {
+          "id": 1482515767,
+          "url": "https://api.github.com/repos/yabex-agent/approval-sandbox",
+          "name": "approval-sandbox"
+         }
+        },
+        "base": {
+         "ref": "main",
+         "sha": "a08cdafc8eb768419f0928a557580615ad4bc75e",
+         "repo": {
+          "id": 1482515767,
+          "url": "https://api.github.com/repos/yabex-agent/approval-sandbox",
+          "name": "approval-sandbox"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "id": 127604634686,
+      "head_sha": "ee29a3ec1769c9a18e3efb25373793c00d61c79d",
+      "status": "completed",
+      "conclusion": "success",
+      "app": {
+       "id": 15368
+      },
+      "pull_requests": [
+       {
+        "url": "https://api.github.com/repos/yabex-agent/approval-sandbox/pulls/7",
+        "id": 5632632556,
+        "number": 7,
+        "head": {
+         "ref": "bot/codeowners-47175275139",
+         "sha": "ee29a3ec1769c9a18e3efb25373793c00d61c79d",
+         "repo": {
+          "id": 1482515767,
+          "url": "https://api.github.com/repos/yabex-agent/approval-sandbox",
+          "name": "approval-sandbox"
+         }
+        },
+        "base": {
+         "ref": "main",
+         "sha": "a08cdafc8eb768419f0928a557580615ad4bc75e",
+         "repo": {
+          "id": 1482515767,
+          "url": "https://api.github.com/repos/yabex-agent/approval-sandbox",
+          "name": "approval-sandbox"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  }
+ }
+}

@@ -1,0 +1,148 @@
+{
+ "repo": "yabex-agent/approval-sandbox",
+ "number": 2,
+ "headSha": "4e5daebccc8f93c183eff36a51d42d993bb6d584",
+ "recordedAt": "2026-12-04T03:29:59.104Z",
+ "responses": {
+  "/repos/yabex-agent/approval-sandbox/pulls/2": {
+   "status": 200,
+   "body": {
+    "number": 2,
+    "state": "open",
+    "draft": false,
+    "user": {
+     "login": "yabex-agent"
+    },
+    "head": {
+     "sha": "4e5daebccc8f93c183eff36a51d42d993bb6d584",
+     "ref": "demo/b-sensitive",
+     "repo": {
+      "full_name": "yabex-agent/approval-sandbox"
+     }
+    },
+    "base": {
+     "ref": "main",
+     "repo": {
+      "full_name": "yabex-agent/approval-sandbox",
+      "default_branch": "main"
+     }
+    }
+   }
+  },
+  "/repos/yabex-agent/approval-sandbox/pulls/2/commits?per_page=100&page=1": {
+   "status": 200,
+   "body": [
+    {
+     "sha": "9802652ec3f0a6b54f01c32fef3367b1604c73f9",
+     "author": {
+      "login": "yabex-agent"
+     }
+    },
+    {
+     "sha": "4e5daebccc8f93c183eff36a51d42d993bb6d584",
+     "author": {
+      "login": "yabex-agent"
+     }
+    }
+   ]
+  },
+  "/repos/yabex-agent/approval-sandbox/pulls/2/files?per_page=100&page=1": {
+   "status": 200,
+   "body": [
+    {
+     "filename": "docs/policy/rules.md",
+     "status": "modified",
+     "patch": "@@ -1 +1,2 @@\n Placeholder rules.\n+A sensitive edit by the development agent."
+    }
+   ]
+  },
+  "/repos/yabex-agent/approval-sandbox/branches/main": {
+   "status": 200,
+   "body": {
+    "commit": {
+     "sha": "6661157fa7a7c03d6f78f024f43a33178d1402b6"
+    }
+   }
+  },
+  "/repos/yabex-agent/approval-sandbox/contents/.github/risk-map.json?ref=6661157fa7a7c03d6f78f024f43a33178d1402b6": {
+   "status": 404,
+   "body": null
+  },
+  "/repos/yabex-agent/approval-sandbox/commits/4e5daebccc8f93c183eff36a51d42d993bb6d584/check-runs?filter=all&per_page=100&page=1": {
+   "status": 200,
+   "body": {
+    "check_runs": [
+     {
+      "id": 144491484152,
+      "name": "check",
+      "head_sha": "4e5daebccc8f93c183eff36a51d42d993bb6d584",
+      "status": "completed",
+      "conclusion": "success",
+      "app": {
+       "id": 15368
+      }
+     }
+    ]
+   }
+  },
+  "/repos/yabex-agent/approval-sandbox/commits/4e5daebccc8f93c183eff36a51d42d993bb6d584/status": {
+   "status": 200,
+   "body": {
+    "statuses": []
+   }
+  },
+  "/repos/yabex-agent/approval-sandbox/pulls/2/reviews?per_page=100&page=1": {
+   "status": 200,
+   "body": [
+    {
+     "user": {
+      "login": "github-actions[bot]"
+     },
+     "state": "APPROVED",
+     "commit_id": "4e5daebccc8f93c183eff36a51d42d993bb6d584"
+    }
+   ]
+  },
+  "/repos/yabex-agent/approval-sandbox/commits/4e5daebccc8f93c183eff36a51d42d993bb6d584/check-suites": {
+   "status": 200,
+   "body": {
+    "check_suites": [
+     {
+      "id": 127578477794,
+      "head_sha": "4e5daebccc8f93c183eff36a51d42d993bb6d584",
+      "status": "completed",
+      "conclusion": "success",
+      "app": {
+       "id": 15368
+      },
+      "pull_requests": [
+       {
+        "url": "https://api.github.com/repos/yabex-agent/approval-sandbox/pulls/2",
+        "id": 5632389163,
+        "number": 2,
+        "head": {
+         "ref": "demo/b-sensitive",
+         "sha": "4e5daebccc8f93c183eff36a51d42d993bb6d584",
+         "repo": {
+          "id": 1482515767,
+          "url": "https://api.github.com/repos/yabex-agent/approval-sandbox",
+          "name": "approval-sandbox"
+         }
+        },
+        "base": {
+         "ref": "main",
+         "sha": "72738566f038728b7c48fd656a9c18bd4a428e90",
+         "repo": {
+          "id": 1482515767,
+          "url": "https://api.github.com/repos/yabex-agent/approval-sandbox",
+          "name": "approval-sandbox"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  }
+ }
+}

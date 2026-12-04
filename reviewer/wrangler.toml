@@ -1,0 +1,23 @@
+# Cloudflare Worker for the PR reviewer. Deployment-specific values (which repository, which
+# author, which checks, the App's identity and key) are Worker secrets, never written here, so a
+# public fork names no private repository. See OWNER_DEPLOY.md.
+name = "pr-reviewer"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# "1": decide and log only, never approve. Set to "0" only after the dry run looks right.
+DRY_RUN = "1"
+# Required checks must come from this GitHub App (15368 = GitHub Actions).
+REQUIRED_CHECK_APP_ID = "15368"
+MAX_FILES = "100"
+RISK_MAP_PATH = ".github/risk-map.json"
+
+[[queues.producers]]
+queue = "pr-reviews"
+binding = "REVIEW_QUEUE"
+
+[[queues.consumers]]
+queue = "pr-reviews"
+max_batch_size = 5
+max_retries = 3

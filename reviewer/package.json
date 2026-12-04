@@ -1,0 +1,12 @@
+{
+  "name": "pr-reviewer",
+  "private": true,
+  "type": "module",
+  "description": "Phase-1 automated PR reviewer (GitHub App on a Cloudflare Worker): deterministic rules, no model calls.",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
