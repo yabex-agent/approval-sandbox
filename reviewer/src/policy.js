@@ -26,6 +26,11 @@ function whoAndWhere(f, cfg) {
   if (!pr.head?.repo || pr.head.repo.full_name !== pr.base?.repo?.full_name) r.push("PR comes from a fork");
   if (pr.base?.ref !== pr.base?.repo?.default_branch) r.push(`base is ${pr.base?.ref}, not the default branch`);
   if (f.commitsTruncated) r.push("too many commits to check their authors");
+  // Every read must describe the same head: a push while reading means judge again later.
+  if (f.headAfterRead && f.headAfterRead !== pr.head?.sha) r.push("head moved while reading the PR");
+  const tip = f.commits?.at(-1)?.sha;
+  if (!tip) r.push("no commits listed");
+  else if (tip !== pr.head?.sha) r.push(`commit list ends at ${tip.slice(0, 7)}, not the head`);
   for (const c of f.commits ?? [])
     if (c.author?.login !== cfg.authorLogin)
       r.push(`commit ${c.sha?.slice(0, 7)} is by ${c.author?.login ?? "an unknown account"}`);
@@ -63,7 +68,7 @@ function checks(f, cfg) {
   for (const name of cfg.requiredChecks) {
     const run = latest.get(name);
     if (!run) wait.push(`required check ${name} has not reported`);
-    else if (cfg.requiredCheckAppId && run.app?.id !== cfg.requiredCheckAppId)
+    else if (run.app?.id !== cfg.requiredCheckAppId)
       refuse.push(`required check ${name} comes from app ${run.app?.id}, not ${cfg.requiredCheckAppId}`);
     else if (run.status !== "completed") wait.push(`required check ${name} is ${run.status}`);
     else if (!PASSED.has(run.conclusion)) refuse.push(`required check ${name} is ${run.conclusion}`);
@@ -101,11 +106,17 @@ export function configFrom(env) {
   const requiredChecks = list(env.REQUIRED_CHECKS);
   if (!env.AUTHOR_LOGIN || requiredChecks.length === 0)
     throw new Error("AUTHOR_LOGIN and REQUIRED_CHECKS must be set");
+  // Unset means GitHub Actions (15368); a value that isn't a positive whole number is an error.
+  const positive = (name, value, fallback) => {
+    const n = Number(value ?? fallback);
+    if (!Number.isInteger(n) || n <= 0) throw new Error(`${name} must be a positive whole number`);
+    return n;
+  };
   return {
     authorLogin: env.AUTHOR_LOGIN,
     requiredChecks,
-    requiredCheckAppId: env.REQUIRED_CHECK_APP_ID ? Number(env.REQUIRED_CHECK_APP_ID) : undefined,
-    maxFiles: Number(env.MAX_FILES ?? 100),
+    requiredCheckAppId: positive("REQUIRED_CHECK_APP_ID", env.REQUIRED_CHECK_APP_ID, 15368),
+    maxFiles: positive("MAX_FILES", env.MAX_FILES, 100),
     riskMapPath: env.RISK_MAP_PATH ?? ".github/risk-map.json",
     appSlug: env.APP_SLUG,
     dryRun: env.DRY_RUN === "1",

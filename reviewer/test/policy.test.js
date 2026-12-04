@@ -98,3 +98,17 @@ test("checks: a failed required check is reported once", () => {
   const d = decide(facts({ checkRuns: [run("check", { conclusion: "failure" }), run("risk-gate")] }), CFG);
   assert.deepEqual(d.reasons, ["required check check is failure"]);
 });
+
+test("rule 1: facts read across two heads are refused", () =>
+  refused(facts({ headAfterRead: "e".repeat(40) }), 1, "head moved while reading"));
+
+test("rule 1: a PR with no listed commits is refused", () => refused(facts({ commits: [] }), 1, "no commits"));
+
+test("configFrom fails closed: required checks default to GitHub Actions, bad numbers throw", () => {
+  const base = { AUTHOR_LOGIN: "a", REQUIRED_CHECKS: "check" };
+  assert.equal(configFrom(base).requiredCheckAppId, 15368);
+  assert.equal(configFrom(base).dryRun, false);
+  assert.throws(() => configFrom({ ...base, MAX_FILES: "lots" }), /MAX_FILES/);
+  assert.throws(() => configFrom({ ...base, MAX_FILES: "0" }), /MAX_FILES/);
+  assert.throws(() => configFrom({ ...base, REQUIRED_CHECK_APP_ID: "x" }), /REQUIRED_CHECK_APP_ID/);
+});

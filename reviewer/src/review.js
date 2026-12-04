@@ -32,12 +32,15 @@ export async function gatherFacts(gh, repo, number, cfg) {
   const runs = await gh.all(`/repos/${repo}/commits/${sha}/check-runs?filter=all`, (x) => x.check_runs);
   facts.checkRuns = runs.items;
   facts.statuses = (await gh.get(`/repos/${repo}/commits/${sha}/status`)).statuses;
+  // Files and commits are listed for whatever the head is at that moment, so read the head
+  // again: if it moved, the facts may mix two heads.
+  facts.headAfterRead = (await gh.get(`/repos/${repo}/pulls/${number}`)).head.sha;
   return facts;
 }
 
 /**
  * Reviews one PR. Returns the decision plus what was done: "approved", "already-approved",
- * "head-moved", "dry-run" or "none".
+ * "head-moved", "approved-then-dismissed", "dry-run" or "none".
  */
 export async function reviewPr(gh, repo, number, cfg) {
   const facts = await gatherFacts(gh, repo, number, cfg);
@@ -60,11 +63,23 @@ export async function reviewPr(gh, repo, number, cfg) {
   const now = await gh.get(`/repos/${repo}/pulls/${number}`);
   if (now.state !== "open" || now.head.sha !== result.headSha) return { ...result, action: "head-moved" };
 
-  await gh.post(`/repos/${repo}/pulls/${number}/reviews`, {
+  const review = await gh.post(`/repos/${repo}/pulls/${number}/reviews`, {
     event: "APPROVE",
     commit_id: result.headSha,
     body: `Automated review: Low-risk paths only, required checks green, approved at ${result.headSha}.`,
   });
+
+  // A push can still land between the re-check and the approval. The approval is pinned to the
+  // judged SHA and branch protection dismisses stale approvals, but don't rely on that alone:
+  // if the head moved, withdraw the approval.
+  const after = await gh.get(`/repos/${repo}/pulls/${number}`);
+  if (after.head.sha !== result.headSha) {
+    await gh.put(`/repos/${repo}/pulls/${number}/reviews/${review.id}/dismissals`, {
+      event: "DISMISS",
+      message: `Head moved from ${result.headSha} to ${after.head.sha} while approving.`,
+    });
+    return { ...result, action: "approved-then-dismissed" };
+  }
   return { ...result, action: "approved" };
 }
 

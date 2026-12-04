@@ -34,6 +34,7 @@ export function client(token, fetchImpl = fetch) {
   return {
     get: (path) => call("GET", path),
     post: (path, body) => call("POST", path, body),
+    put: (path, body) => call("PUT", path, body),
     all,
   };
 }

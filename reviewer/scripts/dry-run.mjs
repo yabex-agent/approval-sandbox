@@ -28,6 +28,7 @@ const gh = {
       ? { content: Buffer.from(localMap).toString("base64") }
       : real.get(path),
   post: () => Promise.reject(new Error("dry run: posting is disabled")),
+  put: () => Promise.reject(new Error("dry run: posting is disabled")),
 };
 for (const n of numbers) {
   const r = await reviewPr(gh, repo, Number(n), cfg);
