@@ -27,7 +27,8 @@ operations/day.
 | 5    | Done 2026-12-04: App created with the permissions and events below, installable only on the owner's account. The key went straight into Cloudflare, and the downloaded file was deleted. |
 | 6    | Done 2026-12-04: all seven secrets set, names checked with `npx wrangler@4 secret list`. Wrangler was logged out afterwards, so step 8 needs a fresh `npx wrangler@4 login`. |
 | 7    | Done 2026-12-04: installed on the target repository only. The first delivery was accepted (202), so the webhook secret matches. |
-| 8–9  | Not started: about a week of dry-run logs first. |
+| 8    | Waiting for dry-run decisions on real PRs. Then it's redeployed together with the log-retention change, with `DRY_RUN = "0"`. |
+| 9    | Done 2026-12-04, as the owner reports (the development account can't read protection): **Require review from Code Owners** is now on, and "Allow GitHub Actions to create and approve pull requests" stays off. The target repository's CODEOWNERS leaves Low and Medium paths without an owner, so code-owner review applies only to High paths. |
 
 ## Reading the dry-run logs
 
