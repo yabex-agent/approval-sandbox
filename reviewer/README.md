@@ -8,7 +8,8 @@ development account can't change the deployed code or read its key.
 
 ## How it decides
 
-The webhook handler checks `X-Hub-Signature-256` and queues the PR. The queue consumer then runs
+The webhook handler checks `X-Hub-Signature-256` and queues the PR. Each queue message reviews
+one PR (Workers Free allows 50 subrequests per invocation; a review makes about 15). The queue consumer then runs
 the rules in order, and the first failing group decides:
 
 1. **Who and where.** The PR author is `AUTHOR_LOGIN`, and so is every commit's author. The PR isn't
@@ -29,7 +30,8 @@ commit list must end at the head. On "approve", it re-reads the PR and approves 
 still open **at the same head SHA**, with `commit_id` pinned to that SHA. It reads the PR once more
 after approving and withdraws the approval if the head moved. It never approves the same SHA twice. If a PR it approved stops qualifying (for example the risk
 map on the default branch got stricter, a later check failed, or a merge brought in High files), it
-withdraws its approval on the next event. A merge from the base that leaves the diff unchanged
+withdraws its approval on the next event. A push to the default branch, where the risk map and
+CODEOWNERS live, is such an event for every open PR, even when a PR's own head hasn't moved. A merge from the base that leaves the diff unchanged
 keeps approvals on GitHub, so stale-review dismissal alone doesn't cover this. A refused PR gets nothing
 posted; the reason is in the Worker log. A new push dismisses the approval (branch protection) and
 starts the review again.

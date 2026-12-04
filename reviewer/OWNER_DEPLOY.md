@@ -27,8 +27,24 @@ operations/day.
 | 5    | Done 2026-12-04: App created with the permissions and events below, installable only on the owner's account. The key went straight into Cloudflare, and the downloaded file was deleted. |
 | 6    | Done 2026-12-04: all seven secrets set, names checked with `npx wrangler@4 secret list`. Wrangler was logged out afterwards, so step 8 needs a fresh `npx wrangler@4 login`. |
 | 7    | Done 2026-12-04: installed on the target repository only. The first delivery was accepted (202), so the webhook secret matches. |
-| 8    | Waiting for dry-run decisions on real PRs. Then it's redeployed together with the log-retention change, with `DRY_RUN = "0"`. |
+| 8    | Dry run verified on real test PRs (2026-12-04): Level 1 approve; Level 2, Level 3 and failed CI refused; a new commit dismissed a person's approval. Next: redeploy this version with `DRY_RUN = "1"`, then a short re-test, then activation (below). |
 | 9    | Done 2026-12-04, as the owner reports (the development account can't read protection): **Require review from Code Owners** is now on, and "Allow GitHub Actions to create and approve pull requests" stays off. The target repository's CODEOWNERS leaves Low and Medium paths without an owner, so code-owner review applies only to High paths. |
+
+## Redeploy this version (owner, about 5 minutes; stays in dry run)
+
+1. App settings → **Permissions & events** → **Subscribe to events** → tick **Push** → **Save
+   changes**. No new permission is needed. A push to the default branch makes the reviewer re-check
+   every open PR, so an approval given under an older risk map is withdrawn.
+2. Your fork on GitHub → **Sync fork** → **Update branch**. Then locally: `git pull`,
+   `git checkout <the merged commit>`, `cd reviewer && npm test` (all must pass).
+3. `npx wrangler@4 login`, then `npx wrangler@4 deploy` (`DRY_RUN` stays `"1"`; secrets are kept),
+   then `npx wrangler@4 logout`.
+
+## Activation (owner, only after the re-test and your approval)
+
+In your fork's `reviewer/wrangler.toml`, set `DRY_RUN = "0"`. Then run `npx wrangler@4 login`,
+`npx wrangler@4 deploy`, `npx wrangler@4 logout`. Only Level 1 PRs can ever be approved: Level 2
+and 3 paths, and anything always sensitive, are refused in code and keep needing a person.
 
 ## Reading the dry-run logs
 
@@ -62,7 +78,7 @@ github.com → your avatar → **Settings** → **Developer settings** → **Git
 | Checks, Commit statuses, Actions         | Read-only                                                                   |
 | Metadata                                 | Read-only (mandatory)                                                       |
 | Everything else                          | No access                                                                   |
-| Events                                   | Pull request, Check suite, Check run, Status, Workflow run                  |
+| Events                                   | Pull request, Check suite, Check run, Status, Workflow run, **Push**        |
 | Where can this App be installed?         | **Only on this account**                                                    |
 
 Note the **App ID** and the slug, which is the part of the App's URL after `/apps/`.
