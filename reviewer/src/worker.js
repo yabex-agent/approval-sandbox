@@ -50,7 +50,8 @@ export async function handleBatch(batch, env, deps = {}) {
       let prs;
       if (openPrs) {
         const open = await gh.get(`/repos/${repo}/pulls?state=open&base=${encodeURIComponent(base)}&per_page=${MAX_FANOUT}`);
-        prs = open.filter((p) => !p.draft).map((p) => p.number);
+        // Drafts too: a draft this reviewer approved before conversion must lose that approval.
+        prs = open.map((p) => p.number);
         console.log(JSON.stringify({ repo, recheck: "default branch changed", prs }));
       } else {
         prs = numbers ?? (await gh.get(`/repos/${repo}/commits/${sha}/pulls`)).map((p) => p.number);

@@ -36,6 +36,12 @@ keeps approvals on GitHub, so stale-review dismissal alone doesn't cover this. A
 posted; the reason is in the Worker log. A new push dismisses the approval (branch protection) and
 starts the review again.
 
+Merging stays a separate, explicit step by the development account. Right before it, it runs
+`scripts/pre-merge-check.mjs`, which re-reads the head, re-runs the decision against the default
+branch's current risk map, and requires this reviewer's latest review to approve exactly that
+head, with no person requesting changes and GitHub reporting `clean`. It then merges with
+`--match-head-commit`. There is no GitHub auto-merge.
+
 Branch protection stays the real gate. Code-owner paths still need their human code owner: an
 App's approval can't satisfy a code-owner review.
 
@@ -51,6 +57,8 @@ App's approval can't satisfy a code-owner review.
 | `src/jwt.js`            | GitHub App JWT (RS256, WebCrypto)                      |
 | `src/github.js`         | Minimal REST client                                    |
 | `scripts/dry-run.mjs`   | Read-only run of the real decision code on live PRs    |
+| `scripts/pre-merge-check.mjs` | Run just before merging: fresh decision, bot approval at the head, clean state |
+| `src/merge-gate.js`     | The pre-merge rules, a pure function                   |
 | `scripts/record.mjs`    | Records the API responses for PRs, for the replay test |
 | `test/replay.test.js`   | Real webhook bodies through the whole Worker path      |
 | `test/fixtures/`        | Genuine deliveries and recorded sandbox API responses  |

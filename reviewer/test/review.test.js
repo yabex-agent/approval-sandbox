@@ -133,6 +133,7 @@ test("targets: PR events, completed checks and statuses; other events are ignore
     numbers: [3],
   });
   assert.equal(targetsOf("pull_request", { action: "labeled", repository, pull_request: { number: 3 } }), null);
+  assert.deepEqual(targetsOf("pull_request", { action: "converted_to_draft", repository, pull_request: { number: 3 } }).numbers, [3]);
   assert.deepEqual(targetsOf("check_suite", { action: "completed", repository, check_suite: { pull_requests: [{ number: 4 }] } }).numbers, [4]);
   assert.deepEqual(targetsOf("workflow_run", { action: "completed", repository, workflow_run: { pull_requests: [] } }).numbers, []);
   assert.deepEqual(targetsOf("status", { repository, sha: "f".repeat(40) }), { repo: "acme/site", sha: "f".repeat(40) });
@@ -351,12 +352,12 @@ async function batchOnce(body, gh, extraEnv = {}) {
   return { msg, sentBatches, lines };
 }
 
-test("fan-out: 'every open PR' lists open non-draft PRs on the base and queues one message each", async () => {
+test("fan-out: 'every open PR' lists open PRs (drafts included) on the base and queues one message each", async () => {
   const { gh, posts, puts } = fakeGitHub(facts());
   const listing = { ...gh, get: async (p) => (p.startsWith("/repos/acme/site/pulls?state=open&base=main") ? [{ number: 7, draft: false }, { number: 8, draft: true }, { number: 9, draft: false }] : gh.get(p)) };
   const { msg, sentBatches } = await batchOnce({ repo: "acme/site", openPrs: true, base: "main" }, listing);
   assert.equal(msg.acked, 1);
-  assert.deepEqual(sentBatches, [[{ body: { repo: "acme/site", numbers: [7] } }, { body: { repo: "acme/site", numbers: [9] } }]]);
+  assert.deepEqual(sentBatches, [[7, 8, 9].map((n) => ({ body: { repo: "acme/site", numbers: [n] } }))], "drafts too");
   assert.equal(posts.length + puts.length, 0, "fan-out itself reviews nothing");
 });
 

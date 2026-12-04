@@ -107,7 +107,7 @@ export function targetsOf(event, payload) {
   const nums = (prs) => (prs ?? []).map((p) => p.number);
   switch (event) {
     case "pull_request":
-      return ["opened", "synchronize", "reopened", "ready_for_review", "edited"].includes(payload.action)
+      return ["opened", "synchronize", "reopened", "ready_for_review", "converted_to_draft", "edited"].includes(payload.action)
         ? { repo, numbers: [payload.pull_request.number] }
         : null;
     case "check_suite":
