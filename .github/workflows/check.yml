@@ -11,3 +11,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: test ! -f docs/FAIL
+      # Demo only (this PR is never merged): prints the webhook payload GitHub gave this run,
+      # so the reviewer's replay test uses a genuine delivery body.
+      - run: echo "PAYLOAD_B64=$(base64 -w0 "$GITHUB_EVENT_PATH")"
