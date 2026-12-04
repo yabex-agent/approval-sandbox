@@ -19,5 +19,6 @@ binding = "REVIEW_QUEUE"
 
 [[queues.consumers]]
 queue = "pr-reviews"
-max_batch_size = 5
+# One message per invocation: a review makes about 15 subrequests, and Workers Free allows 50.
+max_batch_size = 1
 max_retries = 3

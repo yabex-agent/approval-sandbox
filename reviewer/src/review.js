@@ -98,7 +98,10 @@ export async function reviewPr(gh, repo, number, cfg) {
   return { ...result, action: "approved" };
 }
 
-/** PR numbers named by a webhook payload. A `status` event names only a SHA. */
+/**
+ * What a webhook payload asks to review: PR numbers, a SHA (`status`), or every open PR on the
+ * default branch (`push` to it).
+ */
 export function targetsOf(event, payload) {
   const repo = payload.repository?.full_name;
   const nums = (prs) => (prs ?? []).map((p) => p.number);
@@ -115,6 +118,12 @@ export function targetsOf(event, payload) {
       return payload.action === "completed" ? { repo, numbers: nums(payload.workflow_run.pull_requests) } : null;
     case "status":
       return { repo, sha: payload.sha };
+    case "push": {
+      // A push to the default branch can change the trusted policy (risk map, CODEOWNERS) without
+      // touching any PR: re-check every open PR against it, including ones whose head didn't move.
+      const base = payload.repository?.default_branch;
+      return base && payload.ref === `refs/heads/${base}` ? { repo, openPrs: true, base } : null;
+    }
     default:
       return null;
   }

@@ -324,3 +324,59 @@ test("withdraw: a refused PR without this reviewer's approval writes nothing", a
   assert.equal((await reviewPr(gh, "acme/site", 7, CFG)).action, "none");
   assert.equal(posts.length + puts.length, 0);
 });
+
+// Re-checking open PRs when the default branch changes (the trusted policy lives there).
+const repository = { full_name: "acme/site", default_branch: "main" };
+
+test("targets: a push to the default branch re-checks every open PR; other pushes are ignored", () => {
+  assert.deepEqual(targetsOf("push", { ref: "refs/heads/main", repository }), { repo: "acme/site", openPrs: true, base: "main" });
+  assert.equal(targetsOf("push", { ref: "refs/heads/feature", repository }), null);
+  assert.equal(targetsOf("push", { ref: "refs/tags/v1", repository }), null);
+});
+
+async function batchOnce(body, gh, extraEnv = {}) {
+  const sentBatches = [];
+  const workerEnv = { ...stopEnv(extraEnv), REVIEW_QUEUE: { sendBatch: async (b) => sentBatches.push(b), send: async () => {} } };
+  const msg = { body, acked: 0, retried: 0 };
+  msg.ack = () => msg.acked++;
+  msg.retry = () => msg.retried++;
+  const lines = [];
+  const log = console.log;
+  console.log = (l) => lines.push(JSON.parse(l));
+  try {
+    await handleBatch({ messages: [msg] }, workerEnv, { appJwt: async () => "jwt", installationToken: async () => "tok", client: () => gh });
+  } finally {
+    console.log = log;
+  }
+  return { msg, sentBatches, lines };
+}
+
+test("fan-out: 'every open PR' lists open non-draft PRs on the base and queues one message each", async () => {
+  const { gh, posts, puts } = fakeGitHub(facts());
+  const listing = { ...gh, get: async (p) => (p.startsWith("/repos/acme/site/pulls?state=open&base=main") ? [{ number: 7, draft: false }, { number: 8, draft: true }, { number: 9, draft: false }] : gh.get(p)) };
+  const { msg, sentBatches } = await batchOnce({ repo: "acme/site", openPrs: true, base: "main" }, listing);
+  assert.equal(msg.acked, 1);
+  assert.deepEqual(sentBatches, [[{ body: { repo: "acme/site", numbers: [7] } }, { body: { repo: "acme/site", numbers: [9] } }]]);
+  assert.equal(posts.length + puts.length, 0, "fan-out itself reviews nothing");
+});
+
+test("fan-out: a message naming several PRs is split, so one invocation reviews at most one PR", async () => {
+  const { gh, posts } = fakeGitHub(facts());
+  const { sentBatches } = await batchOnce({ repo: "acme/site", numbers: [3, 4, 3] }, gh);
+  assert.deepEqual(sentBatches[0].map((m) => m.body.numbers), [[3], [4]]);
+  assert.equal(posts.length, 0);
+});
+
+test("policy change: a stricter map on main withdraws an earlier approval though the head never moved", async () => {
+  // Same head SHA throughout; only the risk map on the default branch changed, so the file the bot
+  // approved earlier is now High (docs/policy/ is Level 3 in RULES).
+  const f = refusedFacts();
+  const { gh, puts } = fakeGitHub(f, { reviews: [{ ...botApproval, commit_id: f.pr.head.sha }] });
+  const listing = { ...gh, get: async (p) => (p.includes("/pulls?state=open") ? [{ number: 7, draft: false }] : gh.get(p)) };
+  const pushTarget = targetsOf("push", { ref: "refs/heads/main", repository });
+  const first = await batchOnce(pushTarget, listing);
+  const second = await batchOnce(first.sentBatches[0][0].body, listing);
+  assert.equal(second.lines[0].action, "withdrawn");
+  assert.equal(second.lines[0].headSha, f.pr.head.sha);
+  assert.deepEqual(puts.map((p) => p.path), ["/repos/acme/site/pulls/7/reviews/77/dismissals"]);
+});
