@@ -2,13 +2,13 @@
  "repo": "yabex-agent/approval-sandbox",
  "number": 12,
  "headSha": "c4217ba6555ff7a3577a7c18eacb7daf97e5655e",
- "recordedAt": "2026-12-04T03:27:46.749Z",
+ "recordedAt": "2026-12-04T03:29:50.693Z",
  "responses": {
   "/repos/yabex-agent/approval-sandbox/pulls/12": {
    "status": 200,
    "body": {
     "number": 12,
-    "state": "open",
+    "state": "closed",
     "draft": false,
     "user": {
      "login": "yabex-agent"
@@ -118,31 +118,7 @@
       "app": {
        "id": 15368
       },
-      "pull_requests": [
-       {
-        "url": "https://api.github.com/repos/yabex-agent/approval-sandbox/pulls/12",
-        "id": 5639533436,
-        "number": 12,
-        "head": {
-         "ref": "demo/record-payloads",
-         "sha": "c4217ba6555ff7a3577a7c18eacb7daf97e5655e",
-         "repo": {
-          "id": 1482515767,
-          "url": "https://api.github.com/repos/yabex-agent/approval-sandbox",
-          "name": "approval-sandbox"
-         }
-        },
-        "base": {
-         "ref": "main",
-         "sha": "6661157fa7a7c03d6f78f024f43a33178d1402b6",
-         "repo": {
-          "id": 1482515767,
-          "url": "https://api.github.com/repos/yabex-agent/approval-sandbox",
-          "name": "approval-sandbox"
-         }
-        }
-       }
-      ]
+      "pull_requests": []
      }
     ]
    }

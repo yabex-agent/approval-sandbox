@@ -17,7 +17,9 @@ const pickPr = (p) => ({
 });
 const TRIM = [
   [/\/pulls\/\d+$/, pickPr],
-  [/\/pulls\/\d+\/reviews/, (a) => a.map((r) => ({ user: { login: r.user?.login }, state: r.state, commit_id: r.commit_id }))],
+  // Only App (bot) reviews: the reviewer looks for its own earlier approval, and people's logins
+  // don't belong in fixtures.
+  [/\/pulls\/\d+\/reviews/, (a) => a.filter((r) => r.user?.login?.endsWith("[bot]")).map((r) => ({ user: { login: r.user.login }, state: r.state, commit_id: r.commit_id }))],
   [/\/pulls\/\d+\/commits/, (a) => a.map((c) => ({ sha: c.sha, author: c.author && { login: c.author.login } }))],
   [/\/pulls\/\d+\/files/, (a) => a.map(({ filename, previous_filename, status, patch }) => ({ filename, previous_filename, status, patch }))],
   [/\/branches\//, (b) => ({ commit: { sha: b.commit.sha } })],

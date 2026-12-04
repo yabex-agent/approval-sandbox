@@ -2,7 +2,7 @@
  "repo": "yabex-agent/approval-sandbox",
  "number": 7,
  "headSha": "ee29a3ec1769c9a18e3efb25373793c00d61c79d",
- "recordedAt": "2026-12-04T03:27:52.278Z",
+ "recordedAt": "2026-12-04T03:29:56.472Z",
  "responses": {
   "/repos/yabex-agent/approval-sandbox/pulls/7": {
    "status": 200,
@@ -97,13 +97,7 @@
   },
   "/repos/yabex-agent/approval-sandbox/pulls/7/reviews?per_page=100&page=1": {
    "status": 200,
-   "body": [
-    {
-     "user": {},
-     "state": "APPROVED",
-     "commit_id": "ee29a3ec1769c9a18e3efb25373793c00d61c79d"
-    }
-   ]
+   "body": []
   },
   "/repos/yabex-agent/approval-sandbox/commits/ee29a3ec1769c9a18e3efb25373793c00d61c79d/check-suites": {
    "status": 200,

@@ -2,7 +2,7 @@
  "repo": "yabex-agent/approval-sandbox",
  "number": 3,
  "headSha": "c4de226bc90e1b5ad90d70c6e57614fb66fae3f0",
- "recordedAt": "2026-12-04T03:27:49.608Z",
+ "recordedAt": "2026-12-04T03:29:53.562Z",
  "responses": {
   "/repos/yabex-agent/approval-sandbox/pulls/3": {
    "status": 200,

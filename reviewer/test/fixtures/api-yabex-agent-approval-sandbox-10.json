@@ -2,7 +2,7 @@
  "repo": "yabex-agent/approval-sandbox",
  "number": 10,
  "headSha": "3b416e01c1b1cc82444b8f06afef237e4ca320c1",
- "recordedAt": "2026-12-04T03:27:44.038Z",
+ "recordedAt": "2026-12-04T03:29:48.197Z",
  "responses": {
   "/repos/yabex-agent/approval-sandbox/pulls/10": {
    "status": 200,
@@ -91,55 +91,6 @@
     {
      "user": {
       "login": "github-actions[bot]"
-     },
-     "state": "APPROVED",
-     "commit_id": "3b416e01c1b1cc82444b8f06afef237e4ca320c1"
-    },
-    {
-     "user": {
-      "login": "mahdiark-k"
-     },
-     "state": "APPROVED",
-     "commit_id": "3b416e01c1b1cc82444b8f06afef237e4ca320c1"
-    },
-    {
-     "user": {
-      "login": "mahdiark-k"
-     },
-     "state": "APPROVED",
-     "commit_id": "3b416e01c1b1cc82444b8f06afef237e4ca320c1"
-    },
-    {
-     "user": {
-      "login": "mahdiark-k"
-     },
-     "state": "APPROVED",
-     "commit_id": "3b416e01c1b1cc82444b8f06afef237e4ca320c1"
-    },
-    {
-     "user": {
-      "login": "mahdiark-k"
-     },
-     "state": "APPROVED",
-     "commit_id": "3b416e01c1b1cc82444b8f06afef237e4ca320c1"
-    },
-    {
-     "user": {
-      "login": "mahdiark-k"
-     },
-     "state": "APPROVED",
-     "commit_id": "3b416e01c1b1cc82444b8f06afef237e4ca320c1"
-    },
-    {
-     "user": {
-      "login": "mahdiark-k"
-     },
-     "state": "APPROVED",
-     "commit_id": "3b416e01c1b1cc82444b8f06afef237e4ca320c1"
-    },
-    {
-     "user": {
-      "login": "mahdiark-k"
      },
      "state": "APPROVED",
      "commit_id": "3b416e01c1b1cc82444b8f06afef237e4ca320c1"
