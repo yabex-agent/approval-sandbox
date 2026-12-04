@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { client } from "../src/github.js";
 import { reviewPr, targetsOf } from "../src/review.js";
 import { handleBatch, handleWebhook } from "../src/worker.js";
-import { CFG, facts, RULES } from "./helpers.js";
+import { CFG, facts, RULES, run } from "./helpers.js";
 
 // A fake GitHub: routes by path, records writes. `state.heads` gives the head SHA each successive
 // PR read returns (reads: 1 start of facts, 2 end of facts, 3 before approving, 4 after), to
@@ -133,6 +133,7 @@ test("targets: PR events, completed checks and statuses; other events are ignore
     numbers: [3],
   });
   assert.equal(targetsOf("pull_request", { action: "labeled", repository, pull_request: { number: 3 } }), null);
+  assert.deepEqual(targetsOf("pull_request", { action: "converted_to_draft", repository, pull_request: { number: 3 } }).numbers, [3]);
   assert.deepEqual(targetsOf("check_suite", { action: "completed", repository, check_suite: { pull_requests: [{ number: 4 }] } }).numbers, [4]);
   assert.deepEqual(targetsOf("workflow_run", { action: "completed", repository, workflow_run: { pull_requests: [] } }).numbers, []);
   assert.deepEqual(targetsOf("status", { repository, sha: "f".repeat(40) }), { repo: "acme/site", sha: "f".repeat(40) });
@@ -290,4 +291,93 @@ test("stop: missing settings fail closed: the whole batch throws, so Cloudflare 
     runBatch(stopEnv({ AUTHOR_LOGIN: undefined }), { appJwt: async () => assert.fail("no JWT") }),
     /AUTHOR_LOGIN/,
   );
+});
+
+// Withdrawing an earlier approval when the PR no longer qualifies.
+const refusedFacts = () => facts({ files: [{ filename: "docs/policy/x.md", status: "modified", patch: "@@\n+x" }] });
+const botApproval = { id: 77, user: { login: "pr-reviewer[bot]" }, state: "APPROVED", commit_id: A };
+const humanApproval = { id: 78, user: { login: "owner" }, state: "APPROVED", commit_id: A };
+
+test("withdraw: a refused PR with this reviewer's approval gets it dismissed, a person's is left", async () => {
+  const { gh, posts, puts } = fakeGitHub(refusedFacts(), { reviews: [botApproval, humanApproval] });
+  const r = await reviewPr(gh, "acme/site", 7, CFG);
+  assert.equal(r.action, "withdrawn");
+  assert.equal(posts.length, 0);
+  assert.deepEqual(puts.map((p) => p.path), ["/repos/acme/site/pulls/7/reviews/77/dismissals"]);
+  assert.match(puts[0].body.message, /docs\/policy\/x\.md/);
+});
+
+test("withdraw: a PR waiting on checks also loses this reviewer's earlier approval", async () => {
+  const f = facts({ checkRuns: [run("check", { id: 10, status: "in_progress", conclusion: null }), run("risk-gate", { id: 11 })] });
+  const { gh, puts } = fakeGitHub(f, { reviews: [botApproval] });
+  assert.equal((await reviewPr(gh, "acme/site", 7, CFG)).action, "withdrawn");
+  assert.equal(puts.length, 1);
+});
+
+test("withdraw: under DRY_RUN nothing is dismissed, the log says it would be", async () => {
+  const { gh, puts } = fakeGitHub(refusedFacts(), { reviews: [botApproval] });
+  assert.equal((await reviewPr(gh, "acme/site", 7, { ...CFG, dryRun: true })).action, "dry-run-would-withdraw");
+  assert.equal(puts.length, 0);
+});
+
+test("withdraw: a refused PR without this reviewer's approval writes nothing", async () => {
+  const { gh, posts, puts } = fakeGitHub(refusedFacts(), { reviews: [humanApproval] });
+  assert.equal((await reviewPr(gh, "acme/site", 7, CFG)).action, "none");
+  assert.equal(posts.length + puts.length, 0);
+});
+
+// Re-checking open PRs when the default branch changes (the trusted policy lives there).
+const repository = { full_name: "acme/site", default_branch: "main" };
+
+test("targets: a push to the default branch re-checks every open PR; other pushes are ignored", () => {
+  assert.deepEqual(targetsOf("push", { ref: "refs/heads/main", repository }), { repo: "acme/site", openPrs: true, base: "main" });
+  assert.equal(targetsOf("push", { ref: "refs/heads/feature", repository }), null);
+  assert.equal(targetsOf("push", { ref: "refs/tags/v1", repository }), null);
+});
+
+async function batchOnce(body, gh, extraEnv = {}) {
+  const sentBatches = [];
+  const workerEnv = { ...stopEnv(extraEnv), REVIEW_QUEUE: { sendBatch: async (b) => sentBatches.push(b), send: async () => {} } };
+  const msg = { body, acked: 0, retried: 0 };
+  msg.ack = () => msg.acked++;
+  msg.retry = () => msg.retried++;
+  const lines = [];
+  const log = console.log;
+  console.log = (l) => lines.push(JSON.parse(l));
+  try {
+    await handleBatch({ messages: [msg] }, workerEnv, { appJwt: async () => "jwt", installationToken: async () => "tok", client: () => gh });
+  } finally {
+    console.log = log;
+  }
+  return { msg, sentBatches, lines };
+}
+
+test("fan-out: 'every open PR' lists open PRs (drafts included) on the base and queues one message each", async () => {
+  const { gh, posts, puts } = fakeGitHub(facts());
+  const listing = { ...gh, get: async (p) => (p.startsWith("/repos/acme/site/pulls?state=open&base=main") ? [{ number: 7, draft: false }, { number: 8, draft: true }, { number: 9, draft: false }] : gh.get(p)) };
+  const { msg, sentBatches } = await batchOnce({ repo: "acme/site", openPrs: true, base: "main" }, listing);
+  assert.equal(msg.acked, 1);
+  assert.deepEqual(sentBatches, [[7, 8, 9].map((n) => ({ body: { repo: "acme/site", numbers: [n] } }))], "drafts too");
+  assert.equal(posts.length + puts.length, 0, "fan-out itself reviews nothing");
+});
+
+test("fan-out: a message naming several PRs is split, so one invocation reviews at most one PR", async () => {
+  const { gh, posts } = fakeGitHub(facts());
+  const { sentBatches } = await batchOnce({ repo: "acme/site", numbers: [3, 4, 3] }, gh);
+  assert.deepEqual(sentBatches[0].map((m) => m.body.numbers), [[3], [4]]);
+  assert.equal(posts.length, 0);
+});
+
+test("policy change: a stricter map on main withdraws an earlier approval though the head never moved", async () => {
+  // Same head SHA throughout; only the risk map on the default branch changed, so the file the bot
+  // approved earlier is now High (docs/policy/ is Level 3 in RULES).
+  const f = refusedFacts();
+  const { gh, puts } = fakeGitHub(f, { reviews: [{ ...botApproval, commit_id: f.pr.head.sha }] });
+  const listing = { ...gh, get: async (p) => (p.includes("/pulls?state=open") ? [{ number: 7, draft: false }] : gh.get(p)) };
+  const pushTarget = targetsOf("push", { ref: "refs/heads/main", repository });
+  const first = await batchOnce(pushTarget, listing);
+  const second = await batchOnce(first.sentBatches[0][0].body, listing);
+  assert.equal(second.lines[0].action, "withdrawn");
+  assert.equal(second.lines[0].headSha, f.pr.head.sha);
+  assert.deepEqual(puts.map((p) => p.path), ["/repos/acme/site/pulls/7/reviews/77/dismissals"]);
 });

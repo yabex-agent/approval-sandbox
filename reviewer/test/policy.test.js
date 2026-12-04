@@ -112,3 +112,9 @@ test("configFrom fails closed: required checks default to GitHub Actions, bad nu
   assert.throws(() => configFrom({ ...base, MAX_FILES: "0" }), /MAX_FILES/);
   assert.throws(() => configFrom({ ...base, REQUIRED_CHECK_APP_ID: "x" }), /REQUIRED_CHECK_APP_ID/);
 });
+
+test("rule 3: any other check still running means wait", () => {
+  const d = decide(facts({ checkRuns: [run("check", { id: 10 }), run("risk-gate", { id: 11 }), run("e2e", { id: 12, status: "in_progress", conclusion: null })] }), CFG);
+  assert.equal(d.decision, "wait");
+  assert.deepEqual(d.reasons, ["check e2e is in_progress"]);
+});

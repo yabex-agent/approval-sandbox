@@ -13,11 +13,19 @@ REQUIRED_CHECK_APP_ID = "15368"
 MAX_FILES = "100"
 RISK_MAP_PATH = ".github/risk-map.json"
 
+# Stores the Worker's log lines for 7 days (dashboard: Workers & Pages -> pr-reviewer ->
+# Observability), so the dry run can be read back later. $0 on Workers Free: 0.5 GB/day included,
+# and storing stops past it instead of billing.
+[observability]
+enabled = true
+head_sampling_rate = 1
+
 [[queues.producers]]
 queue = "pr-reviews"
 binding = "REVIEW_QUEUE"
 
 [[queues.consumers]]
 queue = "pr-reviews"
-max_batch_size = 5
+# One message per invocation: a review makes about 15 subrequests, and Workers Free allows 50.
+max_batch_size = 1
 max_retries = 3

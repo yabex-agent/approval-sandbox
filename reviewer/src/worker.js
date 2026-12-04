@@ -30,10 +30,15 @@ export async function handleWebhook(request, env) {
   return new Response("Queued", { status: 202 });
 }
 
+// Each queue message reviews at most one PR, so one invocation stays well inside the Workers
+// Free limit of 50 subrequests (a review makes about 15). A message naming several PRs, a SHA or
+// "every open PR" is fanned out into one message per PR with a single sendBatch.
+const MAX_FANOUT = 100;
+
 export async function handleBatch(batch, env, deps = {}) {
   const cfg = configFrom(env);
   for (const msg of batch.messages) {
-    const { repo, numbers, sha } = msg.body;
+    const { repo, numbers, sha, openPrs, base } = msg.body;
     try {
       if (!allowed(env, repo)) {
         msg.ack();
@@ -42,8 +47,21 @@ export async function handleBatch(batch, env, deps = {}) {
       const jwt = await (deps.appJwt ?? appJwt)(env.APP_ID, env.APP_PRIVATE_KEY);
       const token = await (deps.installationToken ?? installationToken)(jwt, repo);
       const gh = (deps.client ?? client)(token);
-      const prs = numbers ?? (await gh.get(`/repos/${repo}/commits/${sha}/pulls`)).map((p) => p.number);
-      for (const n of new Set(prs)) console.log(JSON.stringify(await reviewPr(gh, repo, n, cfg)));
+      let prs;
+      if (openPrs) {
+        const open = await gh.get(`/repos/${repo}/pulls?state=open&base=${encodeURIComponent(base)}&per_page=${MAX_FANOUT}`);
+        // Drafts too: a draft this reviewer approved before conversion must lose that approval.
+        prs = open.map((p) => p.number);
+        console.log(JSON.stringify({ repo, recheck: "default branch changed", prs }));
+      } else {
+        prs = numbers ?? (await gh.get(`/repos/${repo}/commits/${sha}/pulls`)).map((p) => p.number);
+      }
+      prs = [...new Set(prs)];
+      if (prs.length === 1 && !openPrs) {
+        console.log(JSON.stringify(await reviewPr(gh, repo, prs[0], cfg)));
+      } else if (prs.length > 0) {
+        await env.REVIEW_QUEUE.sendBatch(prs.slice(0, MAX_FANOUT).map((n) => ({ body: { repo, numbers: [n] } })));
+      }
       msg.ack();
     } catch (e) {
       console.log(JSON.stringify({ repo, error: e.message }));
