@@ -2,7 +2,7 @@
 // Rules run in order and the first failing group decides:
 //   1. who and where: author, fork, draft, base branch, every commit's author;
 //   2. what: every changed file is Low (risk map from the default branch, content rules);
-//   3. checks: every required check succeeded on the head SHA, nothing else failed.
+//   3. checks: every required check succeeded on the head SHA, every other check finished, none failed.
 // Result: "approve", "wait" (checks still running) or "refuse", with reasons.
 
 import { classifyFile } from "./risk.js";
@@ -73,9 +73,12 @@ function checks(f, cfg) {
     else if (run.status !== "completed") wait.push(`required check ${name} is ${run.status}`);
     else if (!PASSED.has(run.conclusion)) refuse.push(`required check ${name} is ${run.conclusion}`);
   }
-  for (const run of latest.values())
-    if (!cfg.requiredChecks.includes(run.name) && run.status === "completed" && FAILED.has(run.conclusion))
-      refuse.push(`check ${run.name} is ${run.conclusion}`);
+  for (const run of latest.values()) {
+    if (cfg.requiredChecks.includes(run.name)) continue;
+    // Any other check still running means wait: approve only when every check on the head is done.
+    if (run.status !== "completed") wait.push(`check ${run.name} is ${run.status}`);
+    else if (FAILED.has(run.conclusion)) refuse.push(`check ${run.name} is ${run.conclusion}`);
+  }
   for (const s of f.statuses ?? []) {
     if (s.state === "failure" || s.state === "error") refuse.push(`status ${s.context} is ${s.state}`);
     else if (s.state === "pending") wait.push(`status ${s.context} is pending`);

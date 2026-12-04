@@ -21,13 +21,16 @@ the rules in order, and the first failing group decides:
    (outside URLs, network, env, server code, dynamic code, unsafe HTML, navigation, string
    building). A file with no readable diff is High.
 3. **Checks.** Every check in `REQUIRED_CHECKS` succeeded **on the head SHA** and comes from app
-   `REQUIRED_CHECK_APP_ID`. No other check run or commit status failed. Checks still running mean
-   "wait".
+   `REQUIRED_CHECK_APP_ID`. Every other check run has finished, and none failed, nor did any
+   commit status. Checks still running mean "wait".
 
 Every read must describe the same head: the PR is read again after the facts are gathered, and the
 commit list must end at the head. On "approve", it re-reads the PR and approves only if the PR is
 still open **at the same head SHA**, with `commit_id` pinned to that SHA. It reads the PR once more
-after approving and withdraws the approval if the head moved. It never approves the same SHA twice. A refused PR gets nothing
+after approving and withdraws the approval if the head moved. It never approves the same SHA twice. If a PR it approved stops qualifying (for example the risk
+map on the default branch got stricter, a later check failed, or a merge brought in High files), it
+withdraws its approval on the next event. A merge from the base that leaves the diff unchanged
+keeps approvals on GitHub, so stale-review dismissal alone doesn't cover this. A refused PR gets nothing
 posted; the reason is in the Worker log. A new push dismisses the approval (branch protection) and
 starts the review again.
 

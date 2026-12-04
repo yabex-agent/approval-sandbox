@@ -40,15 +40,30 @@ export async function gatherFacts(gh, repo, number, cfg) {
 
 /**
  * Reviews one PR. Returns the decision plus what was done: "approved", "already-approved",
- * "head-moved", "approved-then-dismissed", "dry-run" or "none".
+ * "head-moved", "approved-then-dismissed", "withdrawn", "dry-run",
+ * "dry-run-would-withdraw" or "none".
  */
 export async function reviewPr(gh, repo, number, cfg) {
   const facts = await gatherFacts(gh, repo, number, cfg);
   const result = { repo, number, ...decide(facts, cfg), action: "none" };
-  if (result.decision !== "approve") return result;
-
   const botLogin = cfg.appSlug ? `${cfg.appSlug}[bot]` : null;
   const reviews = await gh.all(`/repos/${repo}/pulls/${number}/reviews`);
+
+  if (result.decision !== "approve") {
+    // A PR this reviewer approved earlier no longer qualifies (policy tightened on the default
+    // branch, a check failed later, a merge brought in High files): withdraw the approval. GitHub
+    // keeps approvals across a merge from the base that doesn't change the diff, so don't rely on
+    // stale-review dismissal for this.
+    const mine = reviews.items.filter((r) => botLogin && r.user?.login === botLogin && r.state === "APPROVED");
+    if (mine.length === 0 || cfg.dryRun) return mine.length ? { ...result, action: "dry-run-would-withdraw" } : result;
+    for (const r of mine)
+      await gh.put(`/repos/${repo}/pulls/${number}/reviews/${r.id}/dismissals`, {
+        event: "DISMISS",
+        message: `No longer qualifies for automatic approval: ${result.reasons.slice(0, 3).join("; ")}`,
+      });
+    return { ...result, action: "withdrawn" };
+  }
+
   if (
     botLogin &&
     reviews.items.some(

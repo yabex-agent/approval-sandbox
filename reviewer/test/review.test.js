@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { client } from "../src/github.js";
 import { reviewPr, targetsOf } from "../src/review.js";
 import { handleBatch, handleWebhook } from "../src/worker.js";
-import { CFG, facts, RULES } from "./helpers.js";
+import { CFG, facts, RULES, run } from "./helpers.js";
 
 // A fake GitHub: routes by path, records writes. `state.heads` gives the head SHA each successive
 // PR read returns (reads: 1 start of facts, 2 end of facts, 3 before approving, 4 after), to
@@ -290,4 +290,37 @@ test("stop: missing settings fail closed: the whole batch throws, so Cloudflare 
     runBatch(stopEnv({ AUTHOR_LOGIN: undefined }), { appJwt: async () => assert.fail("no JWT") }),
     /AUTHOR_LOGIN/,
   );
+});
+
+// Withdrawing an earlier approval when the PR no longer qualifies.
+const refusedFacts = () => facts({ files: [{ filename: "docs/policy/x.md", status: "modified", patch: "@@\n+x" }] });
+const botApproval = { id: 77, user: { login: "pr-reviewer[bot]" }, state: "APPROVED", commit_id: A };
+const humanApproval = { id: 78, user: { login: "owner" }, state: "APPROVED", commit_id: A };
+
+test("withdraw: a refused PR with this reviewer's approval gets it dismissed, a person's is left", async () => {
+  const { gh, posts, puts } = fakeGitHub(refusedFacts(), { reviews: [botApproval, humanApproval] });
+  const r = await reviewPr(gh, "acme/site", 7, CFG);
+  assert.equal(r.action, "withdrawn");
+  assert.equal(posts.length, 0);
+  assert.deepEqual(puts.map((p) => p.path), ["/repos/acme/site/pulls/7/reviews/77/dismissals"]);
+  assert.match(puts[0].body.message, /docs\/policy\/x\.md/);
+});
+
+test("withdraw: a PR waiting on checks also loses this reviewer's earlier approval", async () => {
+  const f = facts({ checkRuns: [run("check", { id: 10, status: "in_progress", conclusion: null }), run("risk-gate", { id: 11 })] });
+  const { gh, puts } = fakeGitHub(f, { reviews: [botApproval] });
+  assert.equal((await reviewPr(gh, "acme/site", 7, CFG)).action, "withdrawn");
+  assert.equal(puts.length, 1);
+});
+
+test("withdraw: under DRY_RUN nothing is dismissed, the log says it would be", async () => {
+  const { gh, puts } = fakeGitHub(refusedFacts(), { reviews: [botApproval] });
+  assert.equal((await reviewPr(gh, "acme/site", 7, { ...CFG, dryRun: true })).action, "dry-run-would-withdraw");
+  assert.equal(puts.length, 0);
+});
+
+test("withdraw: a refused PR without this reviewer's approval writes nothing", async () => {
+  const { gh, posts, puts } = fakeGitHub(refusedFacts(), { reviews: [humanApproval] });
+  assert.equal((await reviewPr(gh, "acme/site", 7, CFG)).action, "none");
+  assert.equal(posts.length + puts.length, 0);
 });
