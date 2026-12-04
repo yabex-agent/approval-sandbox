@@ -17,6 +17,15 @@ operations/day.
 | 8   | After about a week of `npx wrangler@4 tail` logs that look right, set `DRY_RUN = "0"` in your fork's `wrangler.toml` and run `npx wrangler@4 deploy`.                                          | Turning approvals on is the decision itself.                                                                            |
 | 9   | Separate approval: the branch protection steps in `auto-approval-implementation.md` §6. Keep code-owner review on, and keep "Allow GitHub Actions to create and approve pull requests" off.    | Only the owner changes protection.                                                                                      |
 
+## Status
+
+| Step | State |
+| ---- | ----- |
+| 1–2  | Done 2026-12-04: the owner accepted write access and approved the risk-map and reviewer PRs. |
+| 3    | Done 2026-12-04: forked at `eda85b2`, 81/81 tests. |
+| 4    | Done 2026-12-04: queue created and Worker deployed with `DRY_RUN = "1"` and no secrets. Wrangler was logged out afterwards, so steps 6 and 8 need a fresh `npx wrangler@4 login`. |
+| 5–9  | Not started. |
+
 ## Step 5: GitHub App settings
 
 github.com → your avatar → **Settings** → **Developer settings** → **GitHub Apps** → **New GitHub App**.
