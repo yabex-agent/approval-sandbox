@@ -1,8 +1,8 @@
 // Cloudflare Worker entry. The webhook handler only verifies and queues (GitHub wants an answer
 // within 10 s); the queue consumer does the review.
-// Secrets (wrangler secret put): APP_ID, APP_PRIVATE_KEY, WEBHOOK_SECRET.
-// Vars (wrangler.toml): AUTHOR_LOGIN, REQUIRED_CHECKS, REQUIRED_CHECK_APP_ID, ALLOWED_REPOS,
-// APP_SLUG, MAX_FILES, RISK_MAP_PATH, DRY_RUN.
+// Secrets (wrangler secret put): APP_ID, APP_PRIVATE_KEY, WEBHOOK_SECRET, APP_SLUG,
+// ALLOWED_REPOS, AUTHOR_LOGIN, REQUIRED_CHECKS.
+// Vars (wrangler.toml): DRY_RUN, REQUIRED_CHECK_APP_ID, MAX_FILES, RISK_MAP_PATH.
 
 import { client, installationToken } from "./github.js";
 import { appJwt } from "./jwt.js";

@@ -1,0 +1,148 @@
+{
+ "repo": "yabex-agent/approval-sandbox",
+ "number": 3,
+ "headSha": "c4de226bc90e1b5ad90d70c6e57614fb66fae3f0",
+ "recordedAt": "2026-12-04T03:27:49.608Z",
+ "responses": {
+  "/repos/yabex-agent/approval-sandbox/pulls/3": {
+   "status": 200,
+   "body": {
+    "number": 3,
+    "state": "open",
+    "draft": false,
+    "user": {
+     "login": "yabex-agent"
+    },
+    "head": {
+     "sha": "c4de226bc90e1b5ad90d70c6e57614fb66fae3f0",
+     "ref": "demo/ci-fail",
+     "repo": {
+      "full_name": "yabex-agent/approval-sandbox"
+     }
+    },
+    "base": {
+     "ref": "main",
+     "repo": {
+      "full_name": "yabex-agent/approval-sandbox",
+      "default_branch": "main"
+     }
+    }
+   }
+  },
+  "/repos/yabex-agent/approval-sandbox/pulls/3/commits?per_page=100&page=1": {
+   "status": 200,
+   "body": [
+    {
+     "sha": "d03e47f4888de3834dfcce59d8b1870af94c4154",
+     "author": {
+      "login": "yabex-agent"
+     }
+    },
+    {
+     "sha": "c4de226bc90e1b5ad90d70c6e57614fb66fae3f0",
+     "author": {
+      "login": "yabex-agent"
+     }
+    }
+   ]
+  },
+  "/repos/yabex-agent/approval-sandbox/pulls/3/files?per_page=100&page=1": {
+   "status": 200,
+   "body": [
+    {
+     "filename": "docs/FAIL",
+     "status": "added",
+     "patch": "@@ -0,0 +1 @@\n+trigger failure"
+    }
+   ]
+  },
+  "/repos/yabex-agent/approval-sandbox/branches/main": {
+   "status": 200,
+   "body": {
+    "commit": {
+     "sha": "6661157fa7a7c03d6f78f024f43a33178d1402b6"
+    }
+   }
+  },
+  "/repos/yabex-agent/approval-sandbox/contents/.github/risk-map.json?ref=6661157fa7a7c03d6f78f024f43a33178d1402b6": {
+   "status": 404,
+   "body": null
+  },
+  "/repos/yabex-agent/approval-sandbox/commits/c4de226bc90e1b5ad90d70c6e57614fb66fae3f0/check-runs?filter=all&per_page=100&page=1": {
+   "status": 200,
+   "body": {
+    "check_runs": [
+     {
+      "id": 144491532349,
+      "name": "check",
+      "head_sha": "c4de226bc90e1b5ad90d70c6e57614fb66fae3f0",
+      "status": "completed",
+      "conclusion": "failure",
+      "app": {
+       "id": 15368
+      }
+     }
+    ]
+   }
+  },
+  "/repos/yabex-agent/approval-sandbox/commits/c4de226bc90e1b5ad90d70c6e57614fb66fae3f0/status": {
+   "status": 200,
+   "body": {
+    "statuses": []
+   }
+  },
+  "/repos/yabex-agent/approval-sandbox/pulls/3/reviews?per_page=100&page=1": {
+   "status": 200,
+   "body": [
+    {
+     "user": {
+      "login": "github-actions[bot]"
+     },
+     "state": "APPROVED",
+     "commit_id": "c4de226bc90e1b5ad90d70c6e57614fb66fae3f0"
+    }
+   ]
+  },
+  "/repos/yabex-agent/approval-sandbox/commits/c4de226bc90e1b5ad90d70c6e57614fb66fae3f0/check-suites": {
+   "status": 200,
+   "body": {
+    "check_suites": [
+     {
+      "id": 127578512801,
+      "head_sha": "c4de226bc90e1b5ad90d70c6e57614fb66fae3f0",
+      "status": "completed",
+      "conclusion": "failure",
+      "app": {
+       "id": 15368
+      },
+      "pull_requests": [
+       {
+        "url": "https://api.github.com/repos/yabex-agent/approval-sandbox/pulls/3",
+        "id": 5632394616,
+        "number": 3,
+        "head": {
+         "ref": "demo/ci-fail",
+         "sha": "c4de226bc90e1b5ad90d70c6e57614fb66fae3f0",
+         "repo": {
+          "id": 1482515767,
+          "url": "https://api.github.com/repos/yabex-agent/approval-sandbox",
+          "name": "approval-sandbox"
+         }
+        },
+        "base": {
+         "ref": "main",
+         "sha": "72738566f038728b7c48fd656a9c18bd4a428e90",
+         "repo": {
+          "id": 1482515767,
+          "url": "https://api.github.com/repos/yabex-agent/approval-sandbox",
+          "name": "approval-sandbox"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  }
+ }
+}

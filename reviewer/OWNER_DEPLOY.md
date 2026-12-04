@@ -1,96 +1,59 @@
-# Owner deployment (about 30 minutes)
+# Owner checklist
 
-Only the repository owner does these steps, in their own accounts. Nothing here runs in the
-target repository's GitHub Actions. The development account never sees a secret.
+These steps are the owner's only, because each needs the owner's own account, approval or key.
+The development account does everything else and never sees a secret. Total cost is $0: GitHub
+Apps are free, and Cloudflare Workers Free includes 100,000 requests/day and Queues 10,000
+operations/day.
 
-You need: Node 20 or later, your Cloudflare account and your GitHub account. It costs $0: GitHub
-Apps are free, and Workers Free includes 100,000 requests/day and Queues 10,000 operations/day.
+| #   | Step                                                                                                                                                                                          | Why only the owner can do it                                                                                            |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| 1   | Accept the invitation to `approval-sandbox` (write access).                                                                                                                                    | GitHub only counts approvals from accounts with write access, and today only the author has it.                         |
+| 2   | Approve the risk-map PR, then the reviewer PR, after reading them. The development account merges them.                                                                                        | An author can't approve their own PR. This is the code owner's review.                                                  |
+| 3   | Fork `approval-sandbox` to your account, and use only the commit you approved (`git checkout <sha>`, then `cd reviewer && npm test`).                                                          | The deployed code must live where the development account can't push.                                                   |
+| 4   | In `reviewer/`, run `npx wrangler@4 login`, then `npx wrangler@4 queues create pr-reviews`, then `npx wrangler@4 deploy`. Note the URL it prints.                                              | Your Cloudflare account. It deploys with `DRY_RUN = "1"`, so it decides and logs but never approves.                    |
+| 5   | Create the GitHub App (settings below), then go to **Private keys** → **Generate a private key**.                                                                                              | Only you can create an App on your account, and the key must never pass through the development account.                |
+| 6   | Store seven secrets with `npx wrangler@4 secret put <NAME>` (table below). Then delete the downloaded `.pem`.                                                                                  | Secrets go from your machine straight into Cloudflare, never into git, chat or GitHub.                                  |
+| 7   | App page → **Install App** → **Only select repositories** → the target repository only. Then check **Advanced** → **Recent Deliveries**: the `ping` shows `200 pong`.                          | Installing grants access to your repository.                                                                            |
+| 8   | After about a week of `npx wrangler@4 tail` logs that look right, set `DRY_RUN = "0"` in your fork's `wrangler.toml` and run `npx wrangler@4 deploy`.                                          | Turning approvals on is the decision itself.                                                                            |
+| 9   | Separate approval: the branch protection steps in `auto-approval-implementation.md` §6. Keep code-owner review on, and keep "Allow GitHub Actions to create and approve pull requests" off.    | Only the owner changes protection.                                                                                      |
 
-## 1. Fork and pin the reviewed code
+## Step 5: GitHub App settings
 
-1. Open this repository on GitHub → **Fork** → owner: your account → **Create fork**.
-2. On your computer:
-   ```bash
-   git clone https://github.com/<you>/approval-sandbox.git
-   cd approval-sandbox
-   git checkout <the commit SHA you reviewed>
-   cd reviewer
-   npm test
-   ```
-   All tests must pass. Deploy only the SHA you reviewed. Later changes reach you as pull requests
-   to your fork, which you review.
+github.com → your avatar → **Settings** → **Developer settings** → **GitHub Apps** → **New GitHub App**.
 
-## 2. Deploy the Worker (dry run)
+| Field                                    | Value                                                                       |
+| ---------------------------------------- | --------------------------------------------------------------------------- |
+| Name / Homepage URL                      | any name / your fork's URL                                                  |
+| Webhook URL                              | the Worker URL from step 4                                                  |
+| Webhook secret                           | output of `openssl rand -hex 32` (keep it for step 6)                       |
+| Contents                                 | **Read and write**: without write access GitHub doesn't count the approval. The code never pushes. |
+| Pull requests                            | **Read and write**: to post approvals and withdraw them                     |
+| Checks, Commit statuses, Actions         | Read-only                                                                   |
+| Metadata                                 | Read-only (mandatory)                                                       |
+| Everything else                          | No access                                                                   |
+| Events                                   | Pull request, Check suite, Check run, Status, Workflow run                  |
+| Where can this App be installed?         | **Only on this account**                                                    |
 
-```bash
-npx wrangler@4 login
-npx wrangler@4 queues create pr-reviews
-npx wrangler@4 deploy
-```
+Note the **App ID** and the slug, which is the part of the App's URL after `/apps/`.
 
-Note the URL it prints, `https://pr-reviewer.<your-subdomain>.workers.dev`. `wrangler.toml` ships
-with `DRY_RUN = "1"`: the reviewer decides and logs, but never approves.
+## Step 6: secrets
 
-## 3. Create the GitHub App
+| Name              | Value                                                                    |
+| ----------------- | ------------------------------------------------------------------------ |
+| `APP_ID`          | the App ID                                                               |
+| `APP_PRIVATE_KEY` | the key file: `npx wrangler@4 secret put APP_PRIVATE_KEY < ~/Downloads/<app>.pem` |
+| `WEBHOOK_SECRET`  | the webhook secret from step 5                                           |
+| `APP_SLUG`        | the App's slug                                                           |
+| `ALLOWED_REPOS`   | `owner/repo` of the target repository                                    |
+| `AUTHOR_LOGIN`    | the development account's login                                          |
+| `REQUIRED_CHECKS` | the target repository's required check names, comma-separated            |
 
-github.com → your avatar → **Settings** → **Developer settings** → **GitHub Apps** → **New GitHub App**:
+These are stored as secrets so your public fork never names a private repository. If one is
+missing, the reviewer refuses to run.
 
-| Field                                 | Value                                                                   |
-| ------------------------------------- | ----------------------------------------------------------------------- |
-| GitHub App name                       | any, e.g. `pr-reviewer-<you>`                                          |
-| Homepage URL                          | your fork's URL                                                         |
-| Webhook → Active                      | ticked                                                                  |
-| Webhook URL                           | the Worker URL from step 2                                              |
-| Webhook secret                        | output of `openssl rand -hex 32` (keep it for step 4)                   |
-| SSL verification                      | Enable                                                                  |
-| Repository permissions → Contents     | **Read and write** (without write access GitHub doesn't count the approval; the reviewer never pushes) |
-| Repository permissions → Pull requests | **Read and write**                                                     |
-| Repository permissions → Checks       | Read-only                                                               |
-| Repository permissions → Commit statuses | Read-only                                                            |
-| Repository permissions → Actions      | Read-only                                                               |
-| Repository permissions → Metadata     | Read-only (mandatory)                                                   |
-| Everything else                       | No access                                                               |
-| Subscribe to events                   | Pull request, Check suite, Check run, Status, Workflow run              |
-| Where can this GitHub App be installed? | **Only on this account**                                              |
+## Emergency stop (either one; both fail closed, so PRs wait for a person)
 
-Click **Create GitHub App**. Note the **App ID** and the App's URL slug (the part after `/apps/`).
-Then go to **Private keys** → **Generate a private key**, which downloads a `.pem` file.
+- GitHub: App settings → **Advanced** → **Suspend**. Webhooks and tokens stop, and nothing is approved.
+- Cloudflare: set `DRY_RUN = "1"` and run `npx wrangler@4 deploy`, or run `npx wrangler@4 delete`.
 
-## 4. Store the secrets in Cloudflare (never in git)
-
-From `reviewer/`, run each command and paste the value when asked:
-
-| Command                                              | Value                                                   |
-| ---------------------------------------------------- | ------------------------------------------------------- |
-| `npx wrangler@4 secret put APP_ID`                   | App ID from step 3                                      |
-| `npx wrangler@4 secret put APP_PRIVATE_KEY < ~/Downloads/<app>.pem` | the key file (then delete the file)      |
-| `npx wrangler@4 secret put WEBHOOK_SECRET`           | the webhook secret from step 3                          |
-| `npx wrangler@4 secret put APP_SLUG`                 | the App's slug                                          |
-| `npx wrangler@4 secret put ALLOWED_REPOS`            | `owner/repo` of the repository to review                |
-| `npx wrangler@4 secret put AUTHOR_LOGIN`             | the development account's login                         |
-| `npx wrangler@4 secret put REQUIRED_CHECKS`          | comma-separated required check names, e.g. `check,e2e,risk-gate` |
-
-These values are secrets so your public fork never names a private repository.
-
-## 5. Install the App
-
-The App's page → **Install App** → your account → **Only select repositories** → the repository →
-**Install**.
-
-Check it: App settings → **Advanced** → **Recent Deliveries**. The `ping` should show `200 pong`.
-
-## 6. Watch the dry run, then go live
-
-1. Run `npx wrangler@4 tail` and let a few PRs come through. Each review logs one JSON line:
-   `decision` (approve, wait or refuse), `rule` and `reasons`.
-2. When the decisions look right, set `DRY_RUN = "0"` in `wrangler.toml`, commit to your fork and
-   run `npx wrangler@4 deploy`.
-3. On the repository, keep **Require review from Code Owners** on, and keep "Allow GitHub Actions to
-   create and approve pull requests" **off**.
-
-## Emergency stop
-
-Use either of these. Both fail closed, so PRs wait for a human again.
-
-- GitHub: App settings → **Advanced** → **Suspend**.
-- Cloudflare: set `DRY_RUN = "1"` and redeploy, or run `npx wrangler@4 delete`.
+The unit tests cover each stop (`test/review.test.js`, "stop:").
