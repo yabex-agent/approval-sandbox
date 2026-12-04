@@ -1,0 +1,9 @@
+{
+  "rules": [
+    { "pattern": "**", "level": 3 },
+    { "pattern": "docs/**", "level": 1 },
+    { "pattern": "app/**", "level": 2 },
+    { "pattern": "docs/policy/**", "level": 3 },
+    { "pattern": "reviewer/**", "level": 3 }
+  ]
+}
