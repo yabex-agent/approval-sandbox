@@ -53,7 +53,7 @@ One-time setup (on a computer or in a phone browser):
    Cloudflare Workers** → limit **Account Resources** to your account and **Zone Resources** to none
    → create. Copy the token once. Note your **Account ID** (Workers & Pages overview).
 2. Your fork on GitHub → **Settings** → **Environments** → **New environment** `cloudflare` →
-   **Required reviewers**: yourself, tick **Prevent self-review** off (you are the only reviewer) →
+   **Required reviewers**: yourself, and leave **Prevent self-review** unticked (you are the only reviewer) →
    **Deployment branches**: **Selected branches** → `main`.
 3. In that environment → **Add environment secret** `CLOUDFLARE_API_TOKEN` (the token) and
    `CLOUDFLARE_ACCOUNT_ID` (the account ID). Not repository secrets.
