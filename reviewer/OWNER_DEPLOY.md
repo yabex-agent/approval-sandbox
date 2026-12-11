@@ -40,6 +40,33 @@ operations/day.
 3. `npx wrangler@4 login`, then `npx wrangler@4 deploy` (`DRY_RUN` stays `"1"`; secrets are kept),
    then `npx wrangler@4 logout`.
 
+## Redeploy from GitHub, no Mac (owner; one-time setup, then about 2 minutes from GitHub Mobile)
+
+The workflow `.github/workflows/deploy-reviewer.yml` deploys from your fork only, for a commit you
+name that is already on its `main`, and only after you approve the `cloudflare` environment. The
+development account can't run it, can't approve it and can't read its secrets. Worker secrets stay
+in Cloudflare.
+
+One-time setup (on a computer or in a phone browser):
+
+1. Cloudflare dashboard → **My Profile** → **API Tokens** → **Create Token** → template **Edit
+   Cloudflare Workers** → limit **Account Resources** to your account and **Zone Resources** to none
+   → create. Copy the token once. Note your **Account ID** (Workers & Pages overview).
+2. Your fork on GitHub → **Settings** → **Environments** → **New environment** `cloudflare` →
+   **Required reviewers**: yourself, and leave **Prevent self-review** unticked (you are the only reviewer) →
+   **Deployment branches**: **Selected branches** → `main`.
+3. In that environment → **Add environment secret** `CLOUDFLARE_API_TOKEN` (the token) and
+   `CLOUDFLARE_ACCOUNT_ID` (the account ID). Not repository secrets.
+4. **Sync fork** → **Update branch**, so the workflow is on your fork's `main`.
+
+Each redeploy: GitHub Mobile → your fork → **Actions** → **deploy-reviewer** → **Run workflow** →
+paste the reviewed commit SHA, choose `DRY_RUN` (`0` keeps live Level 1 approvals) → then
+**Review deployments** → **Approve**. The run tests the reviewer first and stops if a test fails.
+The local `wrangler` path above still works as a fallback.
+
+To revoke: delete the token in Cloudflare, or the environment's secrets. Emergency stop is
+unchanged (below).
+
 ## Activation (owner, only after the re-test and your approval)
 
 In your fork's `reviewer/wrangler.toml`, set `DRY_RUN = "0"`. Then run `npx wrangler@4 login`,

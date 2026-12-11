@@ -1,0 +1,61 @@
+# Owner-only cloud deploy of the reviewer Worker, so a redeploy needs no Mac (the owner can start
+# and approve it from GitHub Mobile). It runs only:
+#   - on manual dispatch, in the owner's fork (the job is skipped in any other repository),
+#   - for a full commit SHA that is already on the fork's main branch,
+#   - after the owner approves the "cloudflare" environment, which holds the only deploy secrets.
+# Worker secrets (App key, webhook secret and the rest) stay in Cloudflare: `wrangler deploy` keeps
+# them, so nothing here can read them. Cost: $0 (GitHub Actions on a public repository).
+name: deploy-reviewer
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Full 40-character commit SHA on main to deploy (the one you reviewed)
+        required: true
+        type: string
+      dry_run:
+        description: '"0" = live Level 1 approvals (current setting); "1" = decide and log only'
+        required: true
+        type: choice
+        options: ["0", "1"]
+permissions:
+  contents: read
+concurrency:
+  group: deploy-reviewer
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.repository == 'mahdiark-k/approval-sandbox'
+    runs-on: ubuntu-latest
+    environment: cloudflare
+    timeout-minutes: 10
+    steps:
+      - name: Validate the inputs
+        env:
+          SHA: ${{ inputs.sha }}
+        run: |
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "sha must be a full lowercase 40-character commit SHA"; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require the commit to be on main, then check it out
+        env:
+          SHA: ${{ inputs.sha }}
+        run: |
+          git merge-base --is-ancestor "$SHA" HEAD || { echo "$SHA is not on main"; exit 1; }
+          git checkout --quiet "$SHA"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run the reviewer tests
+        working-directory: reviewer
+        run: npm test
+      - name: Deploy the Worker
+        working-directory: reviewer
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: npx --yes wrangler@4 deploy --var "DRY_RUN:$DRY_RUN"
